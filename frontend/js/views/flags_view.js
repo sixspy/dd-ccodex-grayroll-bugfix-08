@@ -11,8 +11,11 @@ export const FlagsView = {
       try { await api("/api/flags", { method: "POST", body: JSON.stringify(form.value) }); await reload(); }
       catch (e) { err.value = e.message || String(e); }
     }
+    function goRemotePush(it) {
+      window.dispatchEvent(new CustomEvent("grayroll:remote-push", { detail: { flagId: it.id } }));
+    }
     onMounted(reload);
-    return { items, form, err, create, reload };
+    return { items, form, err, create, reload, goRemotePush };
   },
   template: `
   <div class="grid">
@@ -26,13 +29,16 @@ export const FlagsView = {
     </div>
     <div class="panel span-7">
       <h2>开关列表</h2>
+      <p class="hint">「正式备注」为正式区配置，仅实推会追加；演练不得改写。</p>
       <table>
-        <thead><tr><th>键</th><th>标题</th><th>状态</th><th>负责人</th></tr></thead>
+        <thead><tr><th>键</th><th>标题</th><th>状态</th><th>正式备注</th><th>负责人</th><th></th></tr></thead>
         <tbody>
           <tr v-for="it in items" :key="it.id">
             <td><code>{{ it.key }}</code></td><td>{{ it.title }}</td>
             <td><span class="pill" :class="{'danger': it.status==='killed'}">{{ it.status_label || it.status }}</span></td>
+            <td class="muted">{{ it.description || '—' }}</td>
             <td>{{ it.owner }}</td>
+            <td><button class="btn secondary" @click="goRemotePush(it)">远程推送</button></td>
           </tr>
         </tbody>
       </table>

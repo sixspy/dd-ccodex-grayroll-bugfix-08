@@ -31,6 +31,8 @@ def evaluate(body: EvalIn, authorization: str | None = Header(default=None)):
         env = conn.execute("SELECT * FROM environments WHERE code=?", (env_code,)).fetchone()
         if not env:
             raise HTTPException(404, detail="环境不存在")
+        # 求值回显的备注一律取自正式区（flags.description），演练脏数据不得被当成正式配置。
+        official_note = fl["description"] or ""
         if fl["status"] == "killed":
             return {
                 "enabled": False,
@@ -38,6 +40,7 @@ def evaluate(body: EvalIn, authorization: str | None = Header(default=None)):
                 "flag_key": flag_key,
                 "env_code": env_code,
                 "subject_key": subject,
+                "note": official_note,
             }
         if fl["status"] == "archived":
             return {
@@ -46,6 +49,7 @@ def evaluate(body: EvalIn, authorization: str | None = Header(default=None)):
                 "flag_key": flag_key,
                 "env_code": env_code,
                 "subject_key": subject,
+                "note": official_note,
             }
         ov = conn.execute(
             "SELECT * FROM overrides WHERE flag_id=? AND env_id=? AND subject_key=? AND active=1",
@@ -60,6 +64,7 @@ def evaluate(body: EvalIn, authorization: str | None = Header(default=None)):
                 "env_code": env_code,
                 "subject_key": subject,
                 "version": None,
+                "note": official_note,
             }
         rule = conn.execute(
             "SELECT * FROM flag_rules WHERE flag_id=? AND env_id=? AND official=1",
@@ -72,6 +77,7 @@ def evaluate(body: EvalIn, authorization: str | None = Header(default=None)):
                 "flag_key": flag_key,
                 "env_code": env_code,
                 "subject_key": subject,
+                "note": official_note,
             }
         percent_hit = eval_percent(subject, int(rule["percent"]), flag_key)
         cohort_hit = False
@@ -94,6 +100,7 @@ def evaluate(body: EvalIn, authorization: str | None = Header(default=None)):
             "flag_key": flag_key,
             "env_code": env_code,
             "subject_key": subject,
+            "note": official_note,
         }
 
 

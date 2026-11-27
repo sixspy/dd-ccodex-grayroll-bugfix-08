@@ -14,7 +14,7 @@ import { SchedulesView } from "./views/schedules_view.js";
 import { CompareView } from "./views/compare_view.js";
 import { RestoreView } from "./views/restore_view.js";
 
-const { createApp, ref, onMounted } = Vue;
+const { createApp, ref, onMounted, onUnmounted } = Vue;
 
 const TABS = [
   { id: "dashboard", label: "总览" },
@@ -55,9 +55,19 @@ createApp({
       finally { busy.value = false; }
     }
     function logout() { clearToken(); user.value = null; }
-    onMounted(refreshMe);
+    function onRemotePush(ev) {
+      const flagId = ev && ev.detail && ev.detail.flagId;
+      if (flagId) remoteFlagId.value = flagId;
+      tab.value = "stubs";
+    }
+    const remoteFlagId = ref(null);
+    onMounted(() => {
+      refreshMe();
+      window.addEventListener("grayroll:remote-push", onRemotePush);
+    });
+    onUnmounted(() => window.removeEventListener("grayroll:remote-push", onRemotePush));
     return {
-      user, tab, err, busy, loginForm, TABS, doLogin, logout,
+      user, tab, err, busy, loginForm, TABS, doLogin, logout, remoteFlagId,
       DashboardView, FlagsView, EnvsView, CohortsView, RulesView, ReleasesView,
       KillView, OverridesView, EvaluateView, HistoryView, StubsView,
       SchedulesView, CompareView, RestoreView,
@@ -93,7 +103,7 @@ createApp({
       <component :is="OverridesView" v-else-if="tab==='overrides'" />
       <component :is="EvaluateView" v-else-if="tab==='evaluate'" />
       <component :is="HistoryView" v-else-if="tab==='history'" />
-      <component :is="StubsView" v-else-if="tab==='stubs'" />
+      <component :is="StubsView" v-else-if="tab==='stubs'" :preset-flag-id="remoteFlagId" />
       <component :is="SchedulesView" v-else-if="tab==='schedules'" />
       <component :is="CompareView" v-else-if="tab==='compare'" />
       <component :is="RestoreView" v-else-if="tab==='restore'" />

@@ -17,6 +17,7 @@ export const EvaluateView = {
   <div class="grid">
     <div class="panel span-5">
       <h2>在线求值</h2>
+      <p class="hint">结果中的「正式备注」只取自正式区，演练脏数据不会流入求值。</p>
       <div class="field"><label>开关键</label><input v-model="form.flag_key" /></div>
       <div class="field"><label>环境</label>
         <select v-model="form.env_code"><option>dev</option><option>staging</option><option>prod</option></select>
@@ -24,7 +25,12 @@ export const EvaluateView = {
       <div class="field"><label>主体键</label><input v-model="form.subject_key" /></div>
       <button class="btn" @click="run">求值</button>
       <div class="err" v-if="err">{{ err }}</div>
-      <pre v-if="result" style="margin-top:0.8rem">{{ result }}</pre>
+      <div v-if="result" style="margin-top:0.8rem">
+        <p class="muted">是否命中：<span class="pill" :class="{'danger': !result.enabled}">{{ result.enabled ? '命中' : '未命中' }}</span>
+          · 依据 {{ result.reason }}</p>
+        <div class="field"><label>正式备注（正式区）</label><pre>{{ result.note || '—' }}</pre></div>
+        <pre>{{ result }}</pre>
+      </div>
     </div>
     <div class="panel span-7">
       <h2>正式规则板</h2>

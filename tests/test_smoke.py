@@ -33,10 +33,14 @@ def test_list_flags_and_evaluate():
         assert "enabled" in body
 
 
-def test_stubs_501():
+def test_stubs_contract():
     with TestClient(app) as client:
         headers = _login(client)
-        assert client.post("/api/stubs/remote-push/run", headers=headers, json={}).status_code == 501
+        # 远程推送已接通：dry_run 零正式写；实验桥接仍为空桩 501。
+        dry = client.post("/api/stubs/remote-push/run", headers=headers, json={})
+        assert dry.status_code == 200, dry.text
+        assert dry.json()["dry_run"] is True
+        assert dry.json()["wrote_official"] is False
         assert client.post("/api/stubs/experiment-bridge/link", headers=headers, json={}).status_code == 501
 
 
